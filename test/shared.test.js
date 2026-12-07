@@ -188,7 +188,7 @@ t('migraatio v1 → v2', () => {
   eq(v1.plan['2026-12-13'].map(m => m.slot), ['Brunssi', '']);
   eq(v1.plan['2026-12-07'][0].recipeId, v1.plan['2026-12-13'][1].recipeId);
   eq(v1.recipes[v1.plan['2026-12-07'][0].recipeId].ingredients, [{ name: 'lohifilee', qty: '400 g' }]);
-  eq(v1.pantry.suola.name, 'Suola'); eq(v1.items.length, 1); eq(v1.settings.weekendMeals, 2);
+  eq(v1.pantry.suola.name, 'Suola'); eq(v1.items.length, 1); eq(v1.settings.weekendMeals, 2); eq(v1.settings.people, 2);
   eq([v1.favorites.kahvia.count, v1.favorites.lohifilee.count, v1.favorites.halloumi.count, v1.favorites.maito.count], [1, 0, 3, 1], 'resepteistä kertyneet kertaostokset nollattu');
   assert(!S.migrate(v1, '2026-12-09'), 'toinen ajo ei muuta mitään');
   const old = S.newState(); old.plan['2025-01-01'] = [{ id: 'x', name: 'Vanha' }]; old.plan['2026-12-01'] = [{ id: 'y', name: 'Uusi' }];
@@ -237,7 +237,8 @@ t('operaatiot: reseptit ja viikko', () => {
   S.applyOp(s, { type: 'recipeSave', recipe: saved }); eq(s.recipes.r1.ingredients, saved.ingredients); eq(s.plan['2026-12-13'][0].recipeId, 'r1');
   S.applyOp(s, { type: 'recipeDelete', id: 'r1' });
   S.applyOp(s, { type: 'planClear', dates: ['2026-12-13'] }); eq(s.plan, {});
-  S.applyOp(s, { type: 'settings', patch: { weekdayMeals: 2, weekendMeals: 9 } }); eq(s.settings, { weekdayMeals: 2, weekendMeals: 2 });
+  S.applyOp(s, { type: 'settings', patch: { weekdayMeals: 2, weekendMeals: 9, people: 4 } }); eq(s.settings, { weekdayMeals: 2, weekendMeals: 2, people: 4 });
+  S.applyOp(s, { type: 'settings', patch: { people: 0 } }); eq(s.settings.people, 4);
   S.applyOp(s, { type: 'purchase', amount: '42,50', by: 'A', date: 'd1', store: 'Lidl', n: 12 }); S.applyOp(s, { type: 'purchase', amount: 1, date: 'd1' });
   eq(s.purchases, [{ date: 'd1', amount: 42.5, by: 'A', store: 'Lidl', n: 12 }]);
 });

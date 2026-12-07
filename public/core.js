@@ -346,6 +346,10 @@ function weekSpent(monday = mondayOf(today())) {
   return state.purchases.reduce((a, p) => { const d = localISO(new Date(p.date)); return d >= monday && d < end ? a + p.amount : a; }, 0);
 }
 const recipeOf = m => (m && m.recipeId && state.recipes[m.recipeId]) || null;
+// Kuinka monelle ruoka tehdään: ruoan oma määrä, muuten kotitalouden oletus
+const people = () => (state.settings && state.settings.people) || 2;
+const mealServings = m => (m && m.servings) || people();
+const scaleOf = (serv, rec) => serv / ((rec && rec.servings) || 2);
 function thumb(rec, cls = 'thumb') {
   if (!rec) return `<span class="${cls} plain">${icon('utensils')}</span>`;
   const img = rec.image ? `<img src="${esc(rec.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';

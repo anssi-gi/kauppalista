@@ -355,7 +355,7 @@
       budget: 150,
       purchases: [],        // {date, amount, by, store, n}
       pantry: {},           // nimi(lower) -> {name, addedAt}
-      settings: { weekdayMeals: 1, weekendMeals: 2 },
+      settings: { weekdayMeals: 1, weekendMeals: 2, people: 2 },
       createdAt: new Date().toISOString()
     };
   }
@@ -406,6 +406,7 @@
     for (const k of ['items', 'favorites', 'recipes', 'plan', 'stores', 'storeId', 'budget', 'purchases', 'pantry', 'settings', 'createdAt']) {
       if (s[k] === undefined || s[k] === null) { s[k] = def[k]; changed = true; }
     }
+    if (s.settings && s.settings.people == null) { s.settings.people = 2; changed = true; }
     if (!Array.isArray(s.stores) || !s.stores.length) { s.stores = def.stores; s.storeId = def.storeId; changed = true; }
     if (typeof s.version !== 'number') { s.version = 1; changed = true; }
     // Yli 400 päivää vanhat viikkosuunnitelman päivät pois
@@ -589,6 +590,7 @@
         const p = op.patch || {};
         s.settings = s.settings || {};
         for (const k of ['weekdayMeals', 'weekendMeals']) if (k in p) { const n = Math.round(Number(p[k])); if (n >= 0 && n <= 4) s.settings[k] = n; }
+        if ('people' in p) { const n = Math.round(Number(p.people)); if (n >= 1 && n <= 20) s.settings.people = n; }
         break;
       }
       case 'purchase': {

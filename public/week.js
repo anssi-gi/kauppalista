@@ -12,7 +12,7 @@ function mealRow(d, m) {
     else { const h = rec.ingredients.filter(g => atHome(state, g.name)).length; if (h) bits.push(`<span>${icon('house', 'sm')}${h}/${rec.ingredients.length} kotona</span>`); }
   }
   if (rec && rec.time) bits.push(`<span>${icon('clock', 'sm')}${rec.time} min</span>`);
-  if (rec && m.servings && m.servings !== rec.servings) bits.push(`<span>${icon('users', 'sm')}${m.servings} annosta</span>`);
+  if (m.servings && m.servings !== people()) bits.push(`<span>${icon('users', 'sm')}${m.servings} hengelle</span>`);
   return `<li><button class="meal" data-act="openMeal" data-date="${d}" data-id="${esc(m.id)}">${thumb(rec)}
     <span class="meal-main">${m.slot ? `<span class="meal-slot">${esc(m.slot)}</span>` : ''}<span class="meal-name">${esc(m.name)}</span>${bits.length ? `<span class="meal-sub">${bits.join('')}</span>` : ''}</span>
     ${icon('chevron-right')}</button></li>`;
@@ -26,7 +26,7 @@ function pendingMeals(dates, includeListed) {
     for (const m of (state.plan[d] || [])) {
       const rec = recipeOf(m);
       if (!rec || !rec.ingredients.length || (m.listedAt && !includeListed)) continue;
-      const f = (m.servings || rec.servings || 2) / (rec.servings || 2);
+      const f = scaleOf(mealServings(m), rec);
       out.push({ date: d, id: m.id, name: rec.name, ingredients: rec.ingredients.map(g => ({ name: g.name, qty: scaleQty(g.qty, f) })) });
     }
   }
@@ -166,13 +166,13 @@ function mealSheet(date, id) {
     render: () => {
       const m = find();
       if (!m) return `<h2>Ruoka on poistettu viikolta</h2><div class="btn-row"><button class="btn" data-act="close">Sulje</button></div>`;
-      const rec = recipeOf(m), serv = m.servings || (rec && rec.servings) || 2;
+      const rec = recipeOf(m), serv = mealServings(m);
       return `<h2>${esc(m.name)}</h2><p>${DAY_NAMES[weekdayIdx(cur)]} ${fmtDay(cur)}</p>
         ${rec ? `<div class="btn-row"><button class="btn" data-act="mOpen">${icon('book-open')}Avaa resepti</button></div>`
           : `<label class="lbl" for="m_name">Merkintä</label><input class="field" id="m_name" value="${esc(m.name)}" data-change="mRename" maxlength="80" autocomplete="off">`}
         <span class="lbl">Ateria</span>
         <div class="chips wrap" style="padding:0">${SLOTS.map(s => `<button class="chip ${m.slot === s ? 'on' : ''}" data-act="mSlot" data-v="${s}" aria-pressed="${m.slot === s}">${s}</button>`).join('')}</div>
-        ${rec ? `<div class="kv" style="margin-top:14px;border-top:0"><span>Annoksia</span><span class="stepper"><button data-act="mServ" data-d="-1" aria-label="Vähemmän annoksia">${icon('minus')}</button><span>${serv}</span><button data-act="mServ" data-d="1" aria-label="Enemmän annoksia">${icon('plus')}</button></span></div>` : ''}
+        ${rec ? `<div class="kv" style="margin-top:14px;border-top:0"><span>Kuinka monelle</span><span class="stepper"><button data-act="mServ" data-d="-1" aria-label="Vähemmän annoksia">${icon('minus')}</button><span>${serv}</span><button data-act="mServ" data-d="1" aria-label="Enemmän annoksia">${icon('plus')}</button></span></div>` : ''}
         <span class="lbl">Siirrä toiselle päivälle</span>
         <div class="chips wrap" style="padding:0">${weekDates(mondayOf(cur)).map(d => `<button class="chip ${d === cur ? 'on' : ''}" data-act="mMove" data-v="${d}" aria-pressed="${d === cur}">${dayLabel(d)}</button>`).join('')}<button class="chip" data-act="mMove" data-v="${addDays(cur, 7)}">Viikon päähän</button></div>
         ${rec && rec.ingredients.length ? `<button class="btn ghost wide" data-act="mList" style="margin-top:18px">${icon('list-plus')}${m.listedAt ? 'Vie ainekset listalle uudelleen' : 'Ainekset listalle'}</button>` : ''}
@@ -184,7 +184,7 @@ function mealSheet(date, id) {
       mSlot: el => { const m = find(); if (m) act({ type: 'planUpdate', date: cur, id, patch: { slot: m.slot === el.dataset.v ? '' : el.dataset.v } }); },
       mServ: el => {
         const m = find(), rec = recipeOf(m); if (!m) return;
-        const n = Math.max(1, Math.min(20, (m.servings || (rec && rec.servings) || 2) + (+el.dataset.d)));
+        const n = Math.max(1, Math.min(20, mealServings(m) + (+el.dataset.d)));
         act({ type: 'planUpdate', date: cur, id, patch: { servings: n } });
       },
       mMove: el => {
@@ -195,7 +195,7 @@ function mealSheet(date, id) {
       },
       mList: () => {
         const m = find(), rec = recipeOf(m); if (!rec) return;
-        const f = (m.servings || rec.servings || 2) / (rec.servings || 2);
+        const f = scaleOf(mealServings(m), rec);
         openReview([{ date: cur, id, name: rec.name, ingredients: rec.ingredients.map(g => ({ name: g.name, qty: scaleQty(g.qty, f) })) }]);
       },
       mDel: (el, e, ov) => {

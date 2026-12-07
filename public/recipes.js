@@ -67,7 +67,7 @@ function openRecipe(id, swap) {
       const r = state.recipes[id];
       const bar = extra => `<div class="screen-bar"><button class="icon-btn" data-act="close" aria-label="Takaisin">${icon('chevron-left')}</button><span class="grow"></span>${extra}</div>`;
       if (!r) return bar('') + `<div class="empty"><h2>Resepti on poistettu</h2></div>`;
-      const s = serv || r.servings || 2, f = s / (r.servings || 2);
+      const s = serv || people(), f = scaleOf(s, r);
       const st = recipeStats(state, id, today()), kind = recipeKind(r), steps = stepsOf(r.instructions);
       let n = 0;
       // fmtDay päättyy pisteeseen ("8.12."), joten virkkeen loppuun ei lisätä toista
@@ -77,10 +77,10 @@ function openRecipe(id, swap) {
         `<div class="hero" style="--k:${KIND_COLOR[kind]}">${icon(recipeIcon(r))}${recipeImg(r)}</div>
         <div class="screen-body">
           <h2 class="rtitle">${esc(r.name)}</h2>
-          <div class="facts">${r.time ? `<span>${icon('clock')}${r.time} min</span>` : ''}<span>${icon('users')}${r.servings || 2} annosta</span><span>${icon(KIND_ICON[kind])}${kind}</span></div>
+          <div class="facts">${r.time ? `<span>${icon('clock')}${r.time} min</span>` : ''}<span>${icon('users')}Resepti ${r.servings || 2} hengelle</span><span>${icon(KIND_ICON[kind])}${kind}</span></div>
           ${history ? `<p class="muted small" style="margin-top:8px">${history}</p>` : ''}
           <div class="btn-row"><button class="btn" data-act="rPlan">${icon('calendar-plus')}Lisää viikolle</button>${cookSteps(r).length ? `<button class="btn ghost" data-act="rCook">${icon('chef-hat')}Kokkaa</button>` : ''}</div>
-          <div class="sec-h"><h3>Ainekset</h3><span class="stepper"><button data-act="rServ" data-d="-1" aria-label="Vähemmän annoksia">${icon('minus')}</button><span>${s} ${s === 1 ? 'annos' : 'annosta'}</span><button data-act="rServ" data-d="1" aria-label="Enemmän annoksia">${icon('plus')}</button></span></div>
+          <div class="sec-h"><h3>Ainekset</h3><span class="stepper"><button data-act="rServ" data-d="-1" aria-label="Vähemmän annoksia">${icon('minus')}</button><span>${s} hengelle</span><button data-act="rServ" data-d="1" aria-label="Enemmän annoksia">${icon('plus')}</button></span></div>
           ${r.ingredients.length ? `<ul class="ings">${r.ingredients.map(g => `<li><span class="ing-q">${esc(scaleQty(g.qty, f))}</span><span class="ing-n">${esc(g.name)}</span>${atHome(state, g.name) ? `<span class="at-home">${icon('house', 'sm')}kotona</span>` : ''}</li>`).join('')}</ul>
             <button class="btn ghost wide" data-act="rList" style="margin-top:12px">${icon('list-plus')}Ainekset listalle</button>`
             : `<p class="muted">Ainekset puuttuvat. Lisää ne muokkaamalla reseptiä.</p>`}
@@ -92,13 +92,13 @@ function openRecipe(id, swap) {
     },
     actions: {
       rFav: () => { const r = state.recipes[id]; if (r) act({ type: 'recipeFav', id, fav: !r.fav }); },
-      rServ: (el, e, ov) => { const r = state.recipes[id]; if (!r) return; serv = Math.max(1, Math.min(20, (serv || r.servings || 2) + (+el.dataset.d))); ov.update(); },
-      rPlan: () => planSheet(id),
+      rServ: (el, e, ov) => { const r = state.recipes[id]; if (!r) return; serv = Math.max(1, Math.min(20, (serv || people()) + (+el.dataset.d))); ov.update(); },
+      rPlan: () => planSheet(id, serv),
       rCook: () => cookScreen(id, serv),
       rEdit: () => recipeEditor({ id }),
       rList: () => {
         const r = state.recipes[id]; if (!r) return;
-        const f = (serv || r.servings || 2) / (r.servings || 2);
+        const f = scaleOf(serv || people(), r);
         openReview([{ name: r.name, ingredients: r.ingredients.map(g => ({ name: g.name, qty: scaleQty(g.qty, f) })) }]);
       },
       rAi: async el => {
@@ -131,7 +131,7 @@ function openRecipe(id, swap) {
   return swap ? swapOverlay('screen', o) : screen(o);
 }
 
-function planSheet(rid) {
+function planSheet(rid, serv) {
   const t = today(), mon = mondayOf(t);
   let slot = '';
   sheet({
@@ -152,7 +152,7 @@ function planSheet(rid) {
       plPick: (el, e, ov) => {
         const d = el.dataset.v, mid = uid();
         closeOverlay(ov);
-        actUndo([{ type: 'planAdd', date: d, meal: { id: mid, recipeId: rid, slot: slot || defaultSlot(d) } }], [{ type: 'planDelete', date: d, id: mid }], 'Lisätty: ' + dayLabel(d));
+        actUndo([{ type: 'planAdd', date: d, meal: { id: mid, recipeId: rid, slot: slot || defaultSlot(d), servings: serv && serv !== people() ? serv : null } }], [{ type: 'planDelete', date: d, id: mid }], 'Lisätty: ' + dayLabel(d));
       }
     }
   });
@@ -290,8 +290,8 @@ function cookScreen(id, serv) {
       ckIngs: () => sheet({
         render: () => {
           const r = state.recipes[id]; if (!r) return '<h2>Ainekset</h2>';
-          const s = serv || r.servings || 2, f = s / (r.servings || 2);
-          return `<h2>Ainekset</h2><p>${s} ${s === 1 ? 'annos' : 'annosta'}</p><ul class="ings" style="margin-top:8px">${r.ingredients.map(g => `<li><span class="ing-q">${esc(scaleQty(g.qty, f))}</span><span class="ing-n">${esc(g.name)}</span></li>`).join('')}</ul>`;
+          const s = serv || people(), f = scaleOf(s, r);
+          return `<h2>Ainekset</h2><p>${s} hengelle</p><ul class="ings" style="margin-top:8px">${r.ingredients.map(g => `<li><span class="ing-q">${esc(scaleQty(g.qty, f))}</span><span class="ing-n">${esc(g.name)}</span></li>`).join('')}</ul>`;
         }
       })
     }

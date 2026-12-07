@@ -37,9 +37,10 @@ VIEWS.settings = () => {
         return `<li><span class="name">${dayLabel(d)}<small>${esc([p.store, p.by].filter(Boolean).join(', '))}</small></span><span class="tag sm">${eur(p.amount)}</span>
           <button class="icon-btn" data-act="delPurchase" data-v="${esc(p.date)}" aria-label="Poista kirjaus ${eur(p.amount)}">${icon('x')}</button></li>`;
       }).join('')}</ul>` : ''}</section>
-    <section class="block" id="rhythm"><h2>Ruokarytmi</h2>
-      <p>Montako ruokaa päivälle suunnitellaan. Tyhjien päivien täyttö ja ehdotukset noudattavat tätä.</p>
-      <div class="kv" style="margin-top:6px"><span>Arkipäivänä</span>${step('weekdayMeals', s.weekdayMeals == null ? 1 : s.weekdayMeals)}</div>
+    <section class="block" id="rhythm"><h2>Ruokailijat ja ruokarytmi</h2>
+      <p>Kuinka monelle ruoka tehdään ja montako ruokaa päivälle suunnitellaan. Reseptien määrät ja kauppalista lasketaan tämän mukaan. Yksittäisen ruoan määrää voi muuttaa viikolla esimerkiksi vieraita varten.</p>
+      <div class="kv" style="margin-top:6px"><span>Ruokailijoita</span><span class="stepper"><button data-act="peopleStep" data-d="-1" aria-label="Vähemmän">${icon('minus')}</button><span>${people()} ${people() === 1 ? 'henkilö' : 'henkeä'}</span><button data-act="peopleStep" data-d="1" aria-label="Enemmän">${icon('plus')}</button></span></div>
+      <div class="kv"><span>Arkipäivänä</span>${step('weekdayMeals', s.weekdayMeals == null ? 1 : s.weekdayMeals)}</div>
       <div class="kv"><span>Viikonloppuna</span>${step('weekendMeals', s.weekendMeals == null ? 2 : s.weekendMeals)}</div></section>
     <section class="block"><h2>Kaupat</h2><p>Järjestä osastot siihen järjestykseen, jossa kuljet kaupassa. Lista seuraa valittua kauppaa.</p>
       <div class="menu">${state.stores.map(st => `<button data-act="editStoreS" data-id="${esc(st.id)}">${icon('store')}<span class="grow">${esc(st.name)}</span>${icon('chevron-right')}</button>`).join('')}</div>
@@ -67,6 +68,7 @@ on('rhythmStep', el => {
   const n = Math.max(0, Math.min(4, cur + (+el.dataset.d)));
   if (n !== cur) act({ type: 'settings', patch: { [k]: n } });
 });
+on('peopleStep', el => { const n = Math.max(1, Math.min(20, people() + (+el.dataset.d))); if (n !== people()) act({ type: 'settings', patch: { people: n } }); });
 on('delPurchase', el => {
   const p = state.purchases.find(x => x.date === el.dataset.v); if (!p) return;
   actUndo([{ type: 'deletePurchase', date: p.date }], [{ type: 'purchase', amount: p.amount, by: p.by, date: p.date, store: p.store, n: p.n }], 'Kirjaus poistettu');
