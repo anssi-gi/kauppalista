@@ -202,7 +202,7 @@
     'Liha ja kala': 'liha jauheliha kana broiler kalkkuna kanan filee possu porsa sika nauta naudan härkä härän ulkofilee sisäfilee kinkku makkara nakki pekoni lohi kala tonnikala katkarapu silli muikku seiti kuha kirjolohi leikkele salami kebab suikale karitsa poro chorizo meetvursti',
     'Maito, juusto ja munat': 'maito kerma jogurtti rahka viili piimä voi margariini levite juusto feta mozzarella parmesan halloumi raejuusto tuorejuusto kananmuna muna kaurajuoma kauramaito ruokakerma kuohukerma smetana ranskankerma creme mascarpone ricotta',
     'Valmisruoat': 'valmis lasagne pizza laatikko keitto eines hummus sushi pinaattiletu lihapyöryk nugget',
-    'Kuivatuotteet': 'pasta spagetti makaroni riisi nuudeli jauho vehnäjauho sokeri suola pippuri mauste öljy oliiviöljy etikka kahvi tee kaurahiutale hiutale mysli murot papu pavut linssi kikherne tomaattimurska tomaattipyree säilyke soija ketsuppi sinappi majoneesi liemi fondi kastike leivinjauhe sooda hiiva hunaja hillo survos maapähkinävoi pähkinä siemen kookosmaito lasagnelevy tahna curry kumina oregano paprikajauhe kaneli vanilja rusina korppujauho perunajauho bulgur couscous kvinoa ananaspala ananasrengas jalopeño jalopeno oliivi kapris aurinkokuivat tortillalastu siirappi kaakao',
+    'Kuivatuotteet': 'pasta spagetti makaroni riisi nuudeli jauho vehnäjauho sokeri suola pippuri mauste öljy oliiviöljy etikka kahvi tee kaurahiutale hiutale mysli murot papu pavut linssi kikherne tomaattimurska tomaattipyree säilyke soija ketsuppi sinappi majoneesi liemi fondi kastike leivinjauhe sooda hiiva hunaja hillo survos maapähkinävoi pähkinä siemen kookosmaito lasagnelevy tahna curry kumina oregano paprikajauhe kaneli vanilja rusina korppujauho perunajauho bulgur couscous kvinoa ananaspala ananasrengas jalopeño jalopeno oliivi kapris aurinkokuivat tortillalastu siirappi kaakao laakerinlehti maustepippuri remoulade tacomauste chilijauhe',
     'Pakasteet': 'pakaste jäätelö ranskalaiset kalapuik',
     'Juomat': 'mehu limsa limonadi vesi kivennäisvesi olut siideri viini kokis cola energiajuoma smoothie lonkero',
     'Herkut': 'suklaa karkki keksi sipsi lastu naksu popcorn leivos kakku pipari lakritsi salmiakki donitsi',
@@ -283,7 +283,7 @@
   const ICON_WORDS = [
     ['soup', /keitto|soppa|ramen|pho/], ['pizza', /pizza|pitsa/], ['salad', /salaatti|bowl|kulho/],
     ['egg-fried', /shakshuka|munakas|muna|omelet|frittata/], ['sandwich', /leipä|burger|hampurilai|toast|wrap|tortilla|taco/],
-    ['cake-slice', /kakku|piirakka|leivos|pulla|jälkiruo|pannukakku|letut|lettu|vohvel/],
+    ['cake-slice', /kakku|piirakka|leivos|^pulla|korvapuusti|jälkiruo|letut|lettu|vohvel/],
     ['cooking-pot', /pata|curry|risotto|puuro|wok|pasta|lasagne|spagetti|makaroni|nuudel|laatikko|gratiini|kiusaus/]
   ];
   // Kuvake nimen ensimmäisen tunnistetun ruokalajin mukaan ("lasagne ja salaatti" → pata), muuten pääraaka-aineen
