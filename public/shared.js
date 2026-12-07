@@ -30,6 +30,7 @@
       storeId: 'oletus',
       budget: 150,
       purchases: [],
+      pantry: {},
       createdAt: new Date().toISOString()
     };
   }
@@ -113,10 +114,27 @@
         s.purchases = s.purchases.slice(-200);
         break;
       }
+      case 'pantryAdd': {
+        const name = str(op.name, 60); if (!name) return;
+        s.pantry = s.pantry || {};
+        const k = name.toLowerCase();
+        if (!s.pantry[k]) s.pantry[k] = { name: name.charAt(0).toUpperCase() + name.slice(1), addedAt: op.at || Date.now() };
+        break;
+      }
+      case 'pantryRemove': { if (s.pantry) delete s.pantry[str(op.name, 60).toLowerCase()]; break; }
       case 'deletePurchase': s.purchases = s.purchases.filter(p => p.date !== op.date); break;
       default: return;
     }
   }
 
-  return { DAYS, DEFAULT_CATS, newState, applyOp, uid, num, str };
+  function atHome(s, name) {
+    const p = s.pantry || {}; const n = String(name || '').trim().toLowerCase();
+    if (!n) return null;
+    if (p[n]) return p[n];
+    const words = ' ' + n.replace(/[^a-zåäö0-9-]+/g, ' ') + ' ';
+    for (const k of Object.keys(p)) if (words.includes(' ' + k + ' ')) return p[k];
+    return null;
+  }
+
+  return { atHome, DAYS, DEFAULT_CATS, newState, applyOp, uid, num, str };
 });

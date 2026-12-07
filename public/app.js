@@ -1,5 +1,5 @@
 'use strict';
-const { DAYS, DEFAULT_CATS, applyOp, uid, num } = Shared;
+const { DAYS, DEFAULT_CATS, applyOp, uid, num, atHome } = Shared;
 const DAY_NAMES = { ma: 'Maanantai', ti: 'Tiistai', ke: 'Keskiviikko', to: 'Torstai', pe: 'Perjantai', la: 'Lauantai', su: 'Sunnuntai' };
 
 // ---------- Avain linkistä: /k/<avain> ----------
@@ -122,18 +122,19 @@ function render() {
   if (!state) { app.innerHTML = '<div class="empty">Ladataan…</div>'; return; }
   if (!me) { if (!$('#nm')) askName(); return; }
 
-  const focused = document.activeElement && document.activeElement.id === 'add' ? $('#add').value : null;
+  const fid = document.activeElement && ['add', 'homeAdd'].includes(document.activeElement.id) ? document.activeElement.id : null;
+  const focused = fid ? document.activeElement.value : null;
   const st = currentStore();
   app.innerHTML = `
-    <header><h1>${{ list: 'Kauppalista', week: 'Viikon ruoat', favs: 'Vakio-ostokset', settings: 'Asetukset' }[tab]}</h1>
+    <header><h1>${{ list: 'Kauppalista', week: 'Viikon ruoat', home: 'Kotona', favs: 'Vakio-ostokset', settings: 'Asetukset' }[tab]}</h1>
       ${tab === 'list' ? `<button class="chip" data-act="pickStore">🏪 ${esc(st.name)}</button>` : ''}
       <span class="dot ${online ? '' : 'off'}" title="${online ? 'Synkronoitu' : 'Ei yhteyttä – muutokset lähtevät kun yhteys palaa'}"></span></header>
-    <main>${{ list: viewList, week: viewWeek, favs: viewFavs, settings: viewSettings }[tab]()}</main>
+    <main>${({ list: viewList, week: viewWeek, home: viewHome, favs: viewFavs, settings: viewSettings }[tab] || viewList)()}</main>
     <nav>
-      ${[['list', '☑︎', 'Lista'], ['week', '🗓', 'Viikko'], ['favs', '★', 'Vakiot'], ['settings', '⚙︎', 'Asetukset']]
+      ${[['list', '☑︎', 'Lista'], ['week', '🗓', 'Viikko'], ['home', '🏠', 'Kotona'], ['favs', '★', 'Vakiot'], ['settings', '⚙︎', 'Asetukset']]
         .map(([k, i, t]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><b>${i}</b>${t}</button>`).join('')}
     </nav>`;
-  if (focused !== null) { const a = $('#add'); a.value = focused; a.focus(); }
+  if (fid) { const a = $('#' + fid); if (a) { a.value = focused; a.focus(); } }
 }
 
 function viewList() {
@@ -176,7 +177,7 @@ function viewList() {
 }
 function itemRow(it) {
   const p = itemPrice(it);
-  const meta = [it.by && it.by !== me ? it.by : '', it.meal ? '🍽 ' + it.meal : '', p != null ? '~' + eur(p) : ''].filter(Boolean).join(' · ');
+  const meta = [!it.done && atHome(state, it.name) ? '🏠 löytyy kotoa?' : '', it.by && it.by !== me ? it.by : '', it.meal ? '🍽 ' + it.meal : '', p != null ? '~' + eur(p) : ''].filter(Boolean).join(' · ');
   return `<div class="item ${it.done ? 'done' : ''}">
     <button class="check" data-act="toggle" data-id="${it.id}" aria-label="Ostettu"><span>${it.done ? '✓' : ''}</span></button>
     <div class="txt" data-act="editItem" data-id="${it.id}"><div class="name">${esc(it.name)}</div>${meta ? `<div class="meta">${esc(meta)}</div>` : ''}</div>
@@ -200,7 +201,7 @@ function viewWeek() {
     ${DAYS.map(d => `<div class="card day ${d === t ? 'today' : ''}">
       <h3>${DAY_NAMES[d]}${d === t ? ' · tänään' : ''}<button class="btn ghost small" data-act="newMeal" data-day="${d}">+ Ruoka</button></h3>
       ${state.meals[d].map(ml => `<div class="meal" data-act="editMeal" data-day="${d}" data-id="${ml.id}">
-        <div>${esc(ml.name)}</div><div class="muted">${ml.ingredients.length ? esc(ml.ingredients.map(g => g.name).join(', ')) : 'Ei aineksia – napauta lisätäksesi'}</div></div>`).join('')}
+        <div>${esc(ml.name)}</div><div class="muted">${ml.ingredients.length ? ml.ingredients.map(g => atHome(state, g.name) ? '<span style="color:var(--accent)">' + esc(g.name) + ' ✓</span>' : esc(g.name)).join(', ') : 'Ei aineksia – napauta lisätäksesi'}</div>${homeCount(ml)}</div>`).join('')}
     </div>`).join('')}
     ${count ? `<button class="btn ghost wide" data-act="clearWeek" style="margin:8px 0 20px">Tyhjennä viikko</button>` : ''}`;
 }
@@ -212,6 +213,30 @@ function viewSuggestions() {
       <div class="muted">${esc((s.ingredients || []).map(g => g.name).join(', '))}</div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${DAYS.map(d => `<button class="btn ghost small" data-act="useSugg" data-i="${i}" data-day="${d}">${d}</button>`).join('')}</div></div>`).join('')}
   </div>`;
+}
+
+function homeCount(ml) {
+  const h = ml.ingredients.filter(g => atHome(state, g.name)).length;
+  return h ? `<div class="muted" style="font-size:13px">🏠 ${h}/${ml.ingredients.length} kotona</div>` : '';
+}
+const STAPLES = ['Suola', 'Pippuri', 'Öljy', 'Oliiviöljy', 'Voi', 'Vehnäjauho', 'Sokeri', 'Riisi', 'Pasta', 'Kaurahiutale', 'Kahvi', 'Tee', 'Maito', 'Kananmuna', 'Sipuli', 'Valkosipuli', 'Peruna', 'Soijakastike', 'Tomaattimurska', 'Kuivahiiva', 'Oregano', 'Currytahna', 'Ketsuppi', 'Sinappi', 'Majoneesi', 'Juustoraaste'];
+function viewHome() {
+  const p = Object.values(state.pantry || {}).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+  const have = new Set(p.map(x => x.name.toLowerCase()));
+  // ehdotukset: viikon ruokien ainekset + peruskaappi, joita ei vielä ole merkitty
+  const weekIng = [...new Set(DAYS.flatMap(d => state.meals[d].flatMap(m => m.ingredients.map(g => g.name.charAt(0).toUpperCase() + g.name.slice(1)))))];
+  const sugg = [...weekIng, ...STAPLES].filter((n, i, a) => a.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i && !have.has(n.toLowerCase()) && !atHome(state, n)).slice(0, 30);
+  return `
+    <div class="addrow"><input id="homeAdd" placeholder="Mitä kotoa löytyy? esim. riisi" autocomplete="off" enterkeyhint="done">
+      <button class="btn" data-act="homeAdd">Lisää</button></div>
+    <p class="muted" style="margin:0 4px 10px">Kotona olevia ei lisätä kauppalistalle viikon ruoista. Kun jokin loppuu, napauta → listalle.</p>
+    ${sugg.length ? `<div class="cat">Napauta mitä kotoa löytyy</div><div class="quick" style="flex-wrap:wrap">${sugg.map(n => `<button data-act="homeQuick" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : ''}
+    ${p.length ? `<div class="cat">Kotona (${p.length})</div><div class="card">${p.map(x => `<div class="fav">
+        <span class="name">${esc(x.name)}</span>
+        <button class="btn ghost small" data-act="homeOut" data-v="${esc(x.name)}">Loppui → listalle</button>
+        <button class="icon" data-act="homeDel" data-v="${esc(x.name)}" aria-label="Poista">✕</button></div>`).join('')}</div>
+      <button class="btn ghost wide" data-act="homeClear" style="margin:12px 0 20px">Tyhjennä Kotona-lista</button>`
+      : `<div class="empty">Ei vielä mitään merkitty.<br>Lisää yllä tai napauta ehdotuksia.</div>`}`;
 }
 
 function viewFavs() {
@@ -424,12 +449,13 @@ function mealsToList() {
     if (!e.meals.includes(ml.name)) e.meals.push(ml.name);
     merged.set(k, e);
   }
-  let n = 0;
+  let n = 0, home = 0;
   for (const e of merged.values()) {
+    if (atHome(state, e.name)) { home++; continue; }
     const meal = e.meals.length > 1 ? e.meals.length + ' ruokaan' : e.meals[0];
     if (addItem(e.name, e.qtys.join(' + ').slice(0, 30), meal)) n++;
   }
-  toast(n ? `${n} ainesta lisätty listalle` : 'Kaikki ainekset ovat jo listalla');
+  toast((n ? `${n} ainesta lisätty listalle` : 'Ei lisättävää – kaikki on jo listalla') + (home ? ` · ${home} löytyi kotoa` : ''));
   if (n) { tab = 'list'; localStorage.setItem('kl_tab', tab); render(); }
 }
 
@@ -470,9 +496,16 @@ document.addEventListener('click', e => {
     case 'newStore': storeSheet(null); break;
     case 'delPurchase': if (confirm('Poistetaanko kirjaus?')) act({ type: 'deletePurchase', date: el.dataset.v }); break;
     case 'create': createHousehold(); break;
+    case 'homeAdd': { const inp = $('#homeAdd'); const v = inp.value.trim(); inp.value = '';
+      v.split(/[,;]+/).map(x => x.trim()).filter(Boolean).forEach(x => act({ type: 'pantryAdd', name: x, at: Date.now() }));
+      const n = $('#homeAdd'); if (n) { n.value = ''; n.focus(); } break; }
+    case 'homeQuick': act({ type: 'pantryAdd', name: el.dataset.v, at: Date.now() }); break;
+    case 'homeDel': act({ type: 'pantryRemove', name: el.dataset.v }); break;
+    case 'homeOut': act({ type: 'pantryRemove', name: el.dataset.v }); if (addItem(el.dataset.v)) toast(el.dataset.v + ' lisätty kauppalistalle'); break;
+    case 'homeClear': if (confirm('Tyhjennetäänkö Kotona-lista?')) Object.values(state.pantry || {}).forEach(x => act({ type: 'pantryRemove', name: x.name })); break;
   }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'add') { e.preventDefault(); $('[data-act="add"]').click(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && ['add', 'homeAdd'].includes(e.target.id)) { e.preventDefault(); $(`[data-act="${e.target.id}"]`).click(); } });
 document.addEventListener('change', e => {
   if (e.target.id === 'setName') { me = e.target.value.trim() || me; localStorage.setItem('kl_name', me); toast('Tallennettu'); }
   if (e.target.id === 'setBudget') { const v = num(e.target.value); if (v != null) { act({ type: 'budget', value: v }); toast('Budjetti tallennettu'); } }
