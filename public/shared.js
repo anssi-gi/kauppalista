@@ -106,6 +106,7 @@
     let n = r[0], rest = r[1].trim();
     const mul = rest.match(/^[x×*]\s*(.*)$/);
     if (mul) { const r2 = leadNum(mul[1]); if (!r2) return null; n *= r2[0]; rest = r2[1].trim(); }
+    rest = rest.replace(/\s*\([^)]*\)\s*$/, '');     // "2 dl (1 prk)" lasketaan desilitroina
     if (!rest) return { n, unit: 'kpl' };
     const um = rest.match(new RegExp('^(' + UNIT_RE + ')\\.?$'));
     return um ? { n, unit: UNIT_ALIASES[um[1]] } : null;
@@ -146,7 +147,12 @@
     if (!s) return null;
     if (/^[\d½¼¾⅓⅔]/.test(s)) {
       const m = s.match(ING_RE);
-      if (m) return { name: m[2].trim().slice(0, 80), qty: m[1].trim().slice(0, 40) };
+      if (m) {
+        // Reseptisivujen "1 pussi (400 g) makaronia": sulkutarkenne kuuluu määrään, ei tuotteen nimeen
+        const p = m[2].match(/^(\([^)]{1,24}\))\s+(.+)$/);
+        const qty = p ? m[1].trim() + ' ' + p[1] : m[1].trim();
+        return { name: (p ? p[2] : m[2]).trim().slice(0, 80), qty: qty.slice(0, 40) };
+      }
     }
     const i = s.indexOf(',');
     if (i > 0) return { name: s.slice(0, i).trim().slice(0, 80), qty: s.slice(i + 1).trim().slice(0, 40) };
@@ -290,6 +296,42 @@
   function stepsOf(instructions) {
     return String(instructions || '').split(/\n+/).map(l => l.replace(/^\s*(?:\d+[.)]|[-–•*])\s*/, '').trim()).filter(Boolean);
   }
+  // Poimii liitetystä tekstistä reseptin ilman tekoälyä: otsikot "Ainekset" ja "Valmistus/Ohje" jakavat tekstin,
+  // muuten numerolla alkavat lyhyet rivit ovat aineksia ja pidemmät rivit ohjetta. Tulos tarkistetaan muokkaimessa.
+  const SEC_ING = /^(ainekset|ainesosat|raaka-aineet|tarvitset)\b/i;
+  const SEC_STEPS = /^(valmistus|valmistusohje|ohje|ohjeet|työvaiheet|näin teet)\b/i;
+  const SEC_END = /^(vinkki|vinkit|ravintosisältö|ravintoarvot|arvostelut|kommentit|erikoisruokavaliot|lisää reseptejä|jaa resepti)\b/i;
+  function parseRecipeText(text) {
+    const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/^[#>\s]+/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!lines.length) return null;
+    const all = lines.join('\n');
+    const sm = all.match(/(\d{1,2})\s*(?:annosta|annos\b|hengelle|henkilölle|hlö)/i) || all.match(/annos(?:määrä|ta)?:?\s*(\d{1,2})/i);
+    const hm = all.match(/(\d{1,2})\s*h(?:\s*(\d{1,2})\s*min)?/i), mm = all.match(/(\d{1,3})\s*min/i);
+    const time = hm && (!mm || all.indexOf(hm[0]) <= all.indexOf(mm[0])) ? (+hm[1]) * 60 + (+hm[2] || 0) : mm ? +mm[1] : null;
+    const iIng = lines.findIndex(l => SEC_ING.test(l));
+    const iSteps = lines.findIndex((l, i) => i > iIng && SEC_STEPS.test(l));
+    let ing = [], steps = [];
+    if (iIng >= 0 && iSteps > iIng) {
+      ing = lines.slice(iIng + 1, iSteps);
+      const rest = lines.slice(iSteps + 1); const end = rest.findIndex(l => SEC_END.test(l));
+      steps = end >= 0 ? rest.slice(0, end) : rest;
+    } else {
+      for (const l of lines.slice(1)) {
+        if (/^[\d½¼¾⅓⅔]/.test(l) && l.length <= 70 && !/^\d+[.)]\s/.test(l)) ing.push(l);
+        else if (l.length >= 25 || /^\d+[.)]\s/.test(l)) steps.push(l);
+      }
+    }
+    const meta = /^(\d+\s*(annosta|annos)\b|annosmäärä|valmistusaika|n\.\s*[\d,]+\s*€|[\d,]+\s*€\s*per)/i;
+    const ingredients = ing.filter(l => !meta.test(l) && l.length <= 90)
+      .map(l => l.replace(/^(.{2,30}?)\s+\1(?=\s)/, '$1'))          // "600 g 600 g lohta" → "600 g lohta"
+      .map(parseIngredientLine).filter(Boolean).slice(0, 60);
+    const instructions = steps.filter(l => !meta.test(l) && !/^(muistiinpanot|ajastimet)$/i.test(l))
+      .map(l => l.replace(/^(?:vaihe\s*)?\d+[.):]?\s+(?:vaihe\s*\d+\s*)?/i, '')).filter(l => l.length > 1).join('\n').slice(0, 8000);
+    const name = cap(lines[0].replace(/[.:]+$/, '')).slice(0, 80);
+    if (!ingredients.length && !instructions) return null;
+    return { name, servings: sm ? Math.max(1, Math.min(50, +sm[1])) : 2, time: time && time <= 2880 ? time : null, ingredients, instructions };
+  }
+
   // Montako kertaa resepti on ollut viikkosuunnitelmassa tähän päivään mennessä, ja milloin viimeksi
   function recipeStats(s, id, today) {
     let count = 0, last = null, next = null;
@@ -578,7 +620,7 @@
     parseISO, isISODate, localISO, helsinkiISO, addDays, weekdayIdx, mondayOf, daysBetween, weekNumber, fmtDay,
     leadNum, fmtNum, parseQty, sumQtys, scaleQty, parseIngredientLine, ingredientLine,
     sameProduct, atHome, guessCat, priceGuess,
-    recipeKind, recipeIcon, stepsOf, recipeStats,
+    recipeKind, recipeIcon, stepsOf, recipeStats, parseRecipeText,
     newState, migrate, applyOp
   };
 });

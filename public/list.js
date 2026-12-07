@@ -51,10 +51,12 @@ function stopRow(it) {
   if (it.meal) bits.push(`<span>${icon('utensils', 'sm')}${esc(it.meal)}</span>`);
   if (it.by && it.by !== me) bits.push(`<span>${icon('user', 'sm')}${esc(it.by)}</span>`);
   if (!it.done && atHome(state, it.name)) bits.push(`<span class="home-hint">${icon('house', 'sm')}löytyy kotoa?</span>`);
+  // Kaupassa koko rivi on rasti: isompi osuma-alue yhdellä kädellä. Muokkaus onnistuu kauppatilan ulkopuolella.
+  const rowAct = ui.shop ? 'toggle' : 'editItem';
   return `<li class="stop ${it.done ? 'done' : ''} ${ui.pop === it.id ? 'pop' : ''}">
     <button class="node" data-act="toggle" data-id="${esc(it.id)}" aria-pressed="${it.done}" aria-label="${it.done ? 'Palauta listalle' : 'Merkitse ostetuksi'}: ${esc(it.name)}"><span class="ring">${icon('check')}</span></button>
-    <div class="stop-main" data-act="editItem" data-id="${esc(it.id)}"><span class="stop-name">${esc(it.name)}</span>${bits.length ? `<span class="stop-sub">${bits.join('')}</span>` : ''}</div>
-    ${it.qty ? `<span class="stop-qty" data-act="editItem" data-id="${esc(it.id)}">${esc(it.qty)}</span>` : ''}</li>`;
+    <div class="stop-main" data-act="${rowAct}" data-id="${esc(it.id)}"><span class="stop-name">${esc(it.name)}</span>${bits.length ? `<span class="stop-sub">${bits.join('')}</span>` : ''}</div>
+    ${it.qty ? `<span class="stop-qty" data-act="${rowAct}" data-id="${esc(it.id)}">${esc(it.qty)}</span>` : ''}</li>`;
 }
 
 function kassa(doneN) {
@@ -137,8 +139,11 @@ on('quickAdd', el => {
 on('toggle', el => {
   const it = state.items.find(i => i.id === el.dataset.id); if (!it) return;
   const done = !it.done;
-  // Rivi pysyy hetken paikallaan, ettei se hyppää sormen alta
-  if (done) { ui.hold[it.id] = Date.now() + 2600; setTimeout(render, 2700); } else delete ui.hold[it.id];
+  // Rastitetut rivit pysyvät paikallaan, kunnes rastittamisessa tulee tauko – muuten seuraava rivi hyppäisi sormen alta
+  const until = Date.now() + 2600;
+  for (const k of Object.keys(ui.hold)) { if (ui.hold[k] > Date.now()) ui.hold[k] = until; else delete ui.hold[k]; }
+  if (done) ui.hold[it.id] = until; else delete ui.hold[it.id];
+  clearTimeout(ui.holdT); ui.holdT = setTimeout(render, 2700);
   ui.pop = done ? it.id : '';
   act({ type: 'update', id: it.id, patch: { done }, by: me });
 });

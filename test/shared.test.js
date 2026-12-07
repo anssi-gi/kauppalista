@@ -34,6 +34,8 @@ t('parseQty', () => {
   eq(S.parseQty('2-3 kpl'), { n: 3, unit: 'kpl' });
   eq(S.parseQty('pala'), null); eq(S.parseQty(''), null); eq(S.parseQty('2 varsi'), null);
   eq(S.parseQty('2 kynttä'), { n: 2, unit: 'kynttä' });
+  eq(S.parseQty('2 dl (1 prk)'), { n: 2, unit: 'dl' }); eq(S.parseQty('1 (120 g)'), { n: 1, unit: 'kpl' });
+  eq(S.sumQtys(['2 dl (1 prk)', '3 dl']), '5 dl'); eq(S.scaleQty('2 dl (1 prk)', 2), '4 dl (1 prk)');
 });
 
 t('sumQtys', () => {
@@ -75,7 +77,11 @@ t('parseIngredientLine', () => {
   eq(S.parseIngredientLine('1/2 tl suolaa'), { name: 'suolaa', qty: '1/2 tl' });
   eq(S.parseIngredientLine('1 1/2 dl kermaa'), { name: 'kermaa', qty: '1 1/2 dl' });
   eq(S.parseIngredientLine('2–3 valkosipulinkynttä'), { name: 'valkosipulinkynttä', qty: '2–3' });
-  eq(S.parseIngredientLine('1 tlk (400 g) tomaattimurskaa'), { name: '(400 g) tomaattimurskaa', qty: '1 tlk' });
+  eq(S.parseIngredientLine('1 tlk (400 g) tomaattimurskaa'), { name: 'tomaattimurskaa', qty: '1 tlk (400 g)' });
+  eq(S.parseIngredientLine('1 pussi (400 g/7 dl) sarvimakaronia'), { name: 'sarvimakaronia', qty: '1 pussi (400 g/7 dl)' });
+  eq(S.parseIngredientLine('2 dl (1 prk) ruokakermaa'), { name: 'ruokakermaa', qty: '2 dl (1 prk)' });
+  eq(S.parseIngredientLine('1 (120 g) tomaatti'), { name: 'tomaatti', qty: '1 (120 g)' });
+  eq(S.parseIngredientLine(S.ingredientLine({ name: 'ruokakermaa', qty: '2 dl (1 prk)' })), { name: 'ruokakermaa', qty: '2 dl (1 prk)' });
   eq(S.parseIngredientLine('inkivääri, pala'), { name: 'inkivääri', qty: 'pala' });
   eq(S.parseIngredientLine('   '), null);
   eq(S.parseIngredientLine('2 dl vettä'), { name: 'vettä', qty: '2 dl' });
@@ -135,6 +141,34 @@ t('recipeKind & icon', () => {
   eq(S.recipeKind(r('Curry', 'kikherne', 'kookosmaito')), 'Kasvis');
   eq(S.recipeIcon(r('Lohikeitto', 'lohi')), 'soup'); eq(S.recipeIcon(r('Kotipizza')), 'pizza'); eq(S.recipeIcon(r('Uunilohi', 'lohi')), 'fish');
   eq(S.stepsOf('1. Kuori perunat.\n2) Keitä.\n\n- Tarjoa'), ['Kuori perunat.', 'Keitä.', 'Tarjoa']);
+});
+
+t('parseRecipeText', () => {
+  const a = S.parseRecipeText(`Helppo uunilohi
+Annosmäärä 4 annosta
+Valmistusaika 30–60 min
+Ainekset
+4 annosta
+n. 4,23 € per annos
+600 g 600 g kirjolohifileetä
+¾ tl ¾ tl suolaa
+1 tlk (2 dl) 1 tlk (2 dl) ruokakermaa
+tilliä
+Valmistus
+Valmistusaika: 30–60 min
+1. Pyyhi kala talouspaperilla ja nosta uunivuokaan.
+2. Kaada kerma vuokaan kalan päälle.
+3. Paista 175-asteisen uunin keskitasolla noin 30 minuuttia.
+Vinkki
+Kokeile myös siikaa.`);
+  eq(a.name, 'Helppo uunilohi'); eq(a.servings, 4); eq(a.time, 60);   // aikaväli 30–60 min → yläraja
+  eq(a.ingredients, [{ name: 'kirjolohifileetä', qty: '600 g' }, { name: 'suolaa', qty: '¾ tl' }, { name: 'ruokakermaa', qty: '1 tlk (2 dl)' }, { name: 'tilliä', qty: '' }]);
+  eq(a.instructions, 'Pyyhi kala talouspaperilla ja nosta uunivuokaan.\nKaada kerma vuokaan kalan päälle.\nPaista 175-asteisen uunin keskitasolla noin 30 minuuttia.');
+  const b = S.parseRecipeText('Mummon lihapullat\n400 g jauhelihaa\n1 dl korppujauhoja\n1 kananmuna\nSekoita ainekset taikinaksi ja anna turvota hetki.\nPyöritä pulliksi ja paista uunissa 225 asteessa 15 min.');
+  eq(b.name, 'Mummon lihapullat'); eq(b.ingredients.length, 3); eq(b.instructions.split('\n').length, 2); eq(b.servings, 2); eq(b.time, 15);
+  const c = S.parseRecipeText('Makaronilaatikko\n1 h 15 min\nAinesosat\n400 g makaronia\nOhjeet\nVaihe 1 Keitä makaronit.\n2. Vaihe 2 Ruskista jauheliha.');
+  eq(c.time, 75); eq(c.instructions, 'Keitä makaronit.\nRuskista jauheliha.');
+  eq(S.parseRecipeText('   '), null); eq(S.parseRecipeText('Pelkkä otsikko'), null);
 });
 
 t('migraatio v1 → v2', () => {

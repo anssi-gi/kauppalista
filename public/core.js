@@ -3,7 +3,7 @@
 const {
   DAYS, DAY_NAMES, SLOTS, DEFAULT_CATS, applyOp, uid, num, cap, atHome, sameProduct, guessCat, priceGuess,
   localISO, addDays, mondayOf, weekNumber, weekdayIdx, fmtDay, daysBetween, leadNum, fmtNum,
-  sumQtys, scaleQty, parseIngredientLine, ingredientLine, recipeKind, recipeIcon, stepsOf, recipeStats
+  sumQtys, scaleQty, parseIngredientLine, ingredientLine, recipeKind, recipeIcon, stepsOf, recipeStats, parseRecipeText
 } = Shared;
 
 const BUILD = (document.querySelector('meta[name=build]') || {}).content || '';

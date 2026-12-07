@@ -24,11 +24,11 @@ VIEWS.recipes = () => {
     if (f === 'quick') return !!r.time && r.time <= 30;
     if (KIND_COLOR[f]) return recipeKind(r) === f;
     return true;
-  }).sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+  }).sort((a, b) => (!!b.fav - !!a.fav) || a.name.localeCompare(b.name, 'fi'));     // suosikit ensin
   if (!all.length) {
     return `<header class="top"><div class="top-row"><h1>Reseptit</h1>${syncDot()}</div></header>
       <div class="empty"><h2>Reseptikirja on tyhjä</h2><p>Tallenna ruoat, joita teette usein. Niistä saa viikon ruokalistan ja kauppalistan muutamalla napautuksella.</p>
-      <button class="btn" data-act="newRecipeWrite">${icon('notebook-pen')}Kirjoita resepti</button><br><button class="btn ghost" data-act="newRecipeImport">${icon('link')}Tuo verkkosivulta</button></div>`;
+      <button class="btn" data-act="newRecipeWrite">${icon('notebook-pen')}Kirjoita resepti</button><br><button class="btn ghost" data-act="newRecipeImport">${icon('link')}Tuo verkkosivulta</button> <button class="btn ghost" data-act="newRecipePaste">${icon('clipboard-paste')}Liitä teksti</button></div>`;
   }
   return `<header class="top"><div class="top-row"><h1>Reseptit</h1>${syncDot()}</div></header>
     <div class="addbar"><div class="wrap">${icon('search', 'lead-ic')}
@@ -43,11 +43,12 @@ on('rReset', () => { ui.rq = ''; ui.rfilter = 'all'; render(); });
 on('openRecipe', el => openRecipe(el.dataset.id));
 on('newRecipeWrite', () => recipeEditor({}));
 on('newRecipeImport', () => importSheet());
+on('newRecipePaste', () => pasteSheet());
 on('newRecipe', () => sheet({
   render: () => `<h2>Uusi resepti</h2><div class="menu">
     <button data-act="nrWrite">${icon('notebook-pen')}<span>Kirjoita itse<small>Nimi, ainekset ja ohje</small></span></button>
     <button data-act="nrImport">${icon('link')}<span>Tuo verkkosivulta<small>Liitä reseptisivun osoite</small></span></button>
-    ${aiOn ? `<button data-act="nrPaste">${icon('clipboard-paste')}<span>Liitä teksti<small>Claude poimii aineet ja ohjeen</small></span></button>` : ''}</div>`,
+    <button data-act="nrPaste">${icon('clipboard-paste')}<span>Liitä teksti<small>Kopioi resepti mistä tahansa, ainekset ja ohje poimitaan siitä</small></span></button></div>`,
   actions: { nrWrite: () => recipeEditor({}, { swap: true }), nrImport: () => importSheet(true), nrPaste: () => pasteSheet(true) }
 }));
 
@@ -216,9 +217,10 @@ function importSheet(swap) {
       <p>Liitä reseptisivun osoite. Saat reseptin tarkistettavaksi ennen tallennusta. Jos sivu ei tue tuontia, voit kirjoittaa reseptin itse.</p>
       <label class="lbl" for="imp_url">Sivun osoite</label>
       <input class="field" id="imp_url" type="url" inputmode="url" value="${esc(ov.data.url)}" placeholder="https://" autocomplete="off" autocapitalize="off" data-enter="impGo">
-      ${ov.data.err ? `<p class="err">${esc(ov.data.err)}</p>` : ''}
+      ${ov.data.err ? `<p class="err">${esc(ov.data.err)}</p><button class="btn ghost sm" data-act="impPaste" style="margin-top:10px">${icon('clipboard-paste')}Liitä reseptin teksti sen sijaan</button>` : ''}
       <div class="btn-row"><button class="btn ghost" data-act="close">Peruuta</button><button class="btn" data-act="impGo" ${ov.data.busy ? 'disabled' : ''}>${ov.data.busy ? 'Haetaan…' : 'Hae resepti'}</button></div>`,
     actions: {
+      impPaste: () => pasteSheet(true),
       impGo: async (el, e, ov) => {
         const url = ($('#imp_url').value || '').trim();
         if (!url || ov.data.busy) return;
@@ -238,20 +240,27 @@ function importSheet(swap) {
 
 function pasteSheet(swap) {
   const o = {
-    tall: true, modal: true, data: { busy: false, err: '' },
-    render: ov => `<h2>Liitä reseptin teksti</h2><p>Liitä resepti mistä tahansa. Claude poimii siitä nimen, ainekset ja ohjeen tarkistettavaksesi.</p>
+    tall: true, modal: true, data: { busy: false },
+    render: () => `<h2>Liitä reseptin teksti</h2>
+      <p>Kopioi resepti verkkosivulta, viestistä tai muistiinpanoista. ${aiOn ? 'Claude poimii siitä nimen, ainekset ja ohjeen.' : 'Nimi, ainekset ja ohje poimitaan tekstistä.'} Saat tuloksen tarkistettavaksi ennen tallennusta.</p>
       <textarea class="field" id="paste_t" style="min-height:240px;margin-top:12px" placeholder="Liitä teksti tähän" aria-label="Reseptin teksti"></textarea>
-      ${ov.data.err ? `<p class="err">${esc(ov.data.err)}</p>` : ''}
-      <div class="btn-row"><button class="btn ghost" data-act="close">Peruuta</button><button class="btn" data-act="pasteGo">${icon('sparkles')}Poimi resepti</button></div>`,
+      <div class="btn-row"><button class="btn ghost" data-act="close">Peruuta</button><button class="btn" data-act="pasteGo">Poimi resepti</button></div>`,
     actions: {
       pasteGo: async (el, e, ov) => {
         const text = ($('#paste_t').value || '').trim();
-        if (text.length < 20 || ov.data.busy) return toast('Liitä ensin reseptin teksti');
-        ov.data.busy = true; el.disabled = true; el.textContent = 'Claude lukee…';
-        try {
-          const d = await api('/api/recipe-ai', { mode: 'parse', text });
-          if (overlays[overlays.length - 1] === ov) recipeEditor(d.recipe, { swap: true, note: 'Tarkista ainekset ja ohje ennen tallennusta.' });
-        } catch (err) { ov.data.busy = false; toast(err.message); if (el.isConnected) { el.disabled = false; el.textContent = 'Poimi resepti'; } }
+        if (text.length < 20) return toast('Liitä ensin reseptin teksti');
+        if (ov.data.busy) return;
+        let rec = null;
+        if (aiOn) {
+          ov.data.busy = true; el.disabled = true; el.textContent = 'Claude lukee…';
+          try { rec = (await api('/api/recipe-ai', { mode: 'parse', text })).recipe; } catch (err) { /* jatketaan ilman tekoälyä */ }
+          ov.data.busy = false;
+          if (el.isConnected) { el.disabled = false; el.textContent = 'Poimi resepti'; }
+        }
+        if (!rec || !rec.name) rec = parseRecipeText(text);
+        if (overlays[overlays.length - 1] !== ov) return;
+        if (!rec) return toast('Tekstistä ei löytynyt aineksia tai ohjetta');
+        recipeEditor(rec, { swap: true, note: 'Tarkista ainekset ja ohje ennen tallennusta.' });
       }
     }
   };
