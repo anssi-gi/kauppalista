@@ -415,8 +415,20 @@ function suggestSheet() {
 }
 
 function mealsToList() {
+  // Yhdistä sama tuote eri ruoista yhdeksi riviksi, määrät peräkkäin (esim. "2 tlk + 1 tlk")
+  const merged = new Map();
+  for (const d of DAYS) for (const ml of state.meals[d]) for (const g of ml.ingredients) {
+    const k = g.name.trim().toLowerCase(); if (!k) continue;
+    const e = merged.get(k) || { name: g.name.trim(), qtys: [], meals: [] };
+    if (g.qty) e.qtys.push(g.qty);
+    if (!e.meals.includes(ml.name)) e.meals.push(ml.name);
+    merged.set(k, e);
+  }
   let n = 0;
-  for (const d of DAYS) for (const ml of state.meals[d]) for (const g of ml.ingredients) if (addItem(g.name, g.qty, ml.name)) n++;
+  for (const e of merged.values()) {
+    const meal = e.meals.length > 1 ? e.meals.length + ' ruokaan' : e.meals[0];
+    if (addItem(e.name, e.qtys.join(' + ').slice(0, 30), meal)) n++;
+  }
   toast(n ? `${n} ainesta lisätty listalle` : 'Kaikki ainekset ovat jo listalla');
   if (n) { tab = 'list'; localStorage.setItem('kl_tab', tab); render(); }
 }
