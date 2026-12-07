@@ -3,100 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="__BUILD__">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Kauppalista">
-<meta name="theme-color" content="#0f1714">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon.svg">
+<link rel="preload" href="/fonts/finlandica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=__BUILD__">
+<script src="/theme.js?v=__BUILD__"></script>
 <title>Kauppalista</title>
-<style>
-:root{
-  --bg:#f4f1ea; --card:#fffdf8; --ink:#1d241f; --muted:#6b736c; --line:#e3ddd0;
-  --accent:#1f7a52; --accent-ink:#fff; --soft:#e6f1ea; --warn:#b4541c; --done:#a7ada6;
-  --r:14px;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1714; --card:#18221e; --ink:#e9efe9; --muted:#95a29a; --line:#26332d;
-    --accent:#3fbf84; --accent-ink:#06110c; --soft:#1d3329; --warn:#f0a06a; --done:#56625b; }
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 8px;display:flex;align-items:center;gap:10px}
-header h1{font-size:26px;margin:0;flex:1;letter-spacing:-.02em}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
-.dot.off{background:var(--warn)}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:15px;max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main{padding:0 12px}
-.addrow{display:flex;gap:8px;position:sticky;top:58px;z-index:4;background:var(--bg);padding:4px 0 10px}
-.addrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:13px 14px;font-size:17px}
-.btn{border:0;border-radius:var(--r);padding:13px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600}
-.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
-.btn.small{padding:8px 12px;font-size:15px}
-.btn.wide{width:100%}
-.btn:disabled{opacity:.5}
-.quick{display:flex;gap:8px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
-.quick::-webkit-scrollbar{display:none}
-.quick button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font-size:15px}
-.cat{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 6px 6px;font-weight:600}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.item{display:flex;align-items:center;gap:12px;padding:0 12px 0 0;min-height:54px;border-top:1px solid var(--line)}
-.item:first-child{border-top:0}
-.check{flex:none;width:54px;height:54px;display:grid;place-items:center;border:0;background:none}
-.check span{width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center}
-.item.done .check span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.item .txt{flex:1;min-width:0;padding:8px 0}
-.item .name{font-size:18px}
-.item.done .name{text-decoration:line-through;color:var(--done)}
-.item .meta{font-size:13px;color:var(--muted)}
-.item .qty{font-size:15px;color:var(--muted);white-space:nowrap}
-.empty{text-align:center;color:var(--muted);padding:40px 20px}
-.summary{margin:16px 2px;display:grid;gap:10px}
-.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--accent)}
-.bar.over i{background:var(--warn)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.muted{color:var(--muted);font-size:15px}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:12px;color:var(--muted);display:grid;justify-items:center;gap:2px}
-nav button b{font-size:22px;font-weight:400;line-height:1}
-nav button.on{color:var(--accent)}
-.day{margin-bottom:10px}
-.day h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
-.day.today h3{color:var(--accent)}
-.meal{padding:10px 12px;border-top:1px solid var(--line)}
-.meal .muted{font-size:13px}
-.sheet-bg{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end}
-.sheet{background:var(--bg);width:100%;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-.sheet h2{margin:0 0 12px;font-size:21px}
-label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
-.field{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:17px}
-textarea.field{min-height:150px}
-.btns{display:flex;gap:8px;margin-top:16px}
-.btns .btn{flex:1}
-.fav{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-top:1px solid var(--line);min-height:52px}
-.fav:first-child{border-top:0}
-.fav .name{flex:1}
-.icon{border:0;background:none;width:42px;height:42px;font-size:20px;color:var(--muted)}
-.icon.on{color:#e0a400}
-.sugg{border-top:1px solid var(--line);padding:12px}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:15px;z-index:30;max-width:90vw}
-.order li{display:flex;align-items:center;gap:6px;padding:4px 0}
-.order{list-style:none;padding:0;margin:0}
-.order li span{flex:1}
-.welcome{padding:40px 20px;text-align:center}
-.welcome h1{font-size:32px}
-section h2{font-size:19px;margin:22px 4px 8px}
-</style>
 </head>
 <body>
 <div id="app"></div>
-<script src="/shared.js"></script>
-<script src="/app.js"></script>
+<script src="/icons.js?v=__BUILD__"></script>
+<script src="/shared.js?v=__BUILD__"></script>
+<script src="/core.js?v=__BUILD__"></script>
+<script src="/list.js?v=__BUILD__"></script>
+<script src="/week.js?v=__BUILD__"></script>
+<script src="/recipes.js?v=__BUILD__"></script>
+<script src="/home.js?v=__BUILD__"></script>
+<script src="/settings.js?v=__BUILD__"></script>
+<script src="/app.js?v=__BUILD__"></script>
 </body>
 </html>

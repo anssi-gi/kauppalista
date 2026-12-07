@@ -1,9 +1,12 @@
 {
   "name": "kauppalista",
-  "version": "1.0.0",
-  "description": "Jaettu kauppalista ja viikon ruokasuunnitelma kahdelle",
+  "version": "2.0.0",
+  "description": "Jaettu kauppalista, viikon ruoat ja reseptikirja kahdelle",
   "main": "server.js",
   "private": true,
-  "scripts": { "start": "node server.js" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/shared.test.js && node test/server.test.js"
+  },
   "engines": { "node": ">=20" }
 }

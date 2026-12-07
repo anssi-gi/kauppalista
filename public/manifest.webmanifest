@@ -2,8 +2,8 @@
   "name": "Kauppalista",
   "short_name": "Kauppalista",
   "display": "standalone",
-  "background_color": "#0f1714",
-  "theme_color": "#0f1714",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "lang": "fi",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
